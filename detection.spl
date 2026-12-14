@@ -1,0 +1,9 @@
+index=main sourcetype="WinEventLog:Security" (EventCode=4624 OR EventCode=4625) earliest=-65m latest=now
+| eval username=mvindex(Account_Name,-1)
+| where username="SplunkLabTest"
+| eval event_id=tostring(EventCode)
+| sort 0 host username _time
+| streamstats time_window=60m count(eval(event_id="4625")) as failed_count by host username
+| where event_id="4624" AND failed_count>=5
+| where _time>=relative_time(now(),"-5m")
+| table _time host username failed_count Logon_Type
